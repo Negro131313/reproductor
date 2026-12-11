@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">  
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reproductor</title>
+<style>
+  :root {
+    --bg: #eef0f5; --panel: #ffffff; --text: #1c2541; --muted: #5b6480;
+    --accent: #c8553d; --line: #d5d9e4; --active: #fbe9e4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #141a2e; --panel: #1c2541; --text: #eef0f5; --muted: #9aa3c0;
+      --accent: #f28f6b; --line: #2e3a5c; --active: #2b2f4a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+    display: flex; justify-content: center; padding: 2rem 1rem;
+  }
+  main { width: 100%; max-width: 560px; }
+  h1 { font-size: 2.4rem; margin: 0 0 1.5rem; font-weight: normal; }
+  .player {
+    background: var(--panel); border: 1px solid var(--line);
+    padding: 1.5rem; border-radius: 14px;
+  }
+  #now { font-size: 1.25rem; margin: 0 0 1rem; min-height: 1.5em; word-break: break-word; }
+  audio { width: 100%; }
+  .controls { display: flex; gap: .5rem; margin-top: 1rem; }
+  button, .pick {
+    font: inherit; font-size: 1rem; cursor: pointer;
+    background: transparent; color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: .5rem 1rem;
+  }
+  button:hover, .pick:hover { border-color: var(--accent); }
+  button:focus-visible, .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ol { list-style: none; padding: 0; margin: 1.5rem 0 0; }
+  li {
+    padding: .6rem .8rem; border-bottom: 1px solid var(--line);
+    cursor: pointer; font-family: system-ui, sans-serif; font-size: .95rem;
+  }
+  li:hover { color: var(--accent); }
+  li.on { background: var(--active); color: var(--accent); }
+  #empty { color: var(--muted); font-family: system-ui, sans-serif; line-height: 1.5; }
+  .pick input { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Reproductor</h1>
+  <div class="player">
+    <p id="now">Sin canción</p>
+    <audio id="audio" controls></audio>
+    <div class="controls">
+      <button id="prev" aria-label="Anterior">⏮</button>
+      <button id="next" aria-label="Siguiente">⏭</button>
+    </div>
+  </div>
+  <div id="empty" hidden>
+    <p>No se pudo leer la carpeta automáticamente (pasa cuando abres el archivo con doble clic). Elige la carpeta con tus canciones:</p>
+    <label class="pick">Elegir carpeta
+      <input type="file" id="folder" webkitdirectory multiple accept=".mp3,audio/mpeg">
+    </label>
+  </div>
+  <ol id="list"></ol>
+</main>
+
+<script>
+const audio = document.getElementById('audio');
+const list = document.getElementById('list');
+const now = document.getElementById('now');
+let songs = [];   // { name, url }
+let current = -1;
+
+function nombre(ruta) {
+  return decodeURIComponent(ruta.split('/').pop()).replace(/\.mp3$/i, '');
+}
+
+function render() {
+  list.innerHTML = '';
+  songs.forEach((s, i) => {
+    const li = document.createElement('li');
+    li.textContent = s.name;
+    li.tabIndex = 0;
+    li.onclick = () => play(i);
+    li.onkeydown = e => { if (e.key === 'Enter') play(i); };
+    if (i === current) li.className = 'on';
+    list.appendChild(li);
+  });
+}
+
+function play(i) {
+  if (!songs.length) return;
+  current = (i + songs.length) % songs.length;
+  audio.src = songs[current].url;
+  audio.play();
+  now.textContent = songs[current].name;
+  render();
+}
+
+document.getElementById('next').onclick = () => play(current + 1);
+document.getElementById('prev').onclick = () => play(current - 1);
+audio.addEventListener('ended', () => play(current + 1));
+
+// 1) Intento automático: leer el listado de la carpeta (funciona con un servidor local)
+async function cargarCarpeta() {
+  try {
+    const res = await fetch('./');
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const vistos = new Set();
+    doc.querySelectorAll('a[href]').forEach(a => {
+      const href = a.getAttribute('href');
+      if (/\.mp3$/i.test(href) && !vistos.has(href)) {
+        vistos.add(href);
+        songs.push({ name: nombre(href), url: href });
+      }
+    });
+  } catch (e) { /* abierto con file:// */ }
+
+  if (songs.length) {
+    songs.sort((a, b) => a.name.localeCompare(b.name));
+    render();
+  } else {
+    document.getElementById('empty').hidden = false;
+  }
+}
+
+// 2) Alternativa: elegir la carpeta manualmente
+document.getElementById('folder').onchange = e => {
+  songs = [...e.target.files]
+    .filter(f => /\.mp3$/i.test(f.name))
+    .map(f => ({ name: nombre(f.name), url: URL.createObjectURL(f) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  current = -1;
+  if (songs.length) document.getElementById('empty').hidden = true;
+  render();
+};
+
+cargarCarpeta();
+</script>
+</body>
+</html>
