@@ -1,429 +1,108 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reproductor</title>
-
 <style>
-  :root {
-    --bg: #eef0f5;
-    --panel: #ffffff;
-    --text: #1c2541;
-    --muted: #5b6480;
-    --accent: #c8553d;
-    --line: #d5d9e4;
-    --active: #fbe9e4;
-  }
-
+  :root { --bg:#eef0f5; --panel:#fff; --text:#1c2541; --muted:#5b6480; --accent:#c8553d; --line:#d5d9e4; --active:#fbe9e4; }
   @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --bg: #141a2e;
-      --panel: #1c2541;
-      --text: #eef0f5;
-      --muted: #9aa3c0;
-      --accent: #f28f6b;
-      --line: #2e3a5c;
-      --active: #2b2f4a;
-    }
+    :root { color-scheme:dark; --bg:#141a2e; --panel:#1c2541; --text:#eef0f5; --muted:#9aa3c0; --accent:#f28f6b; --line:#2e3a5c; --active:#2b2f4a; }
   }
-
-  * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    min-height: 100vh;
-    background: var(--bg);
-    color: var(--text);
-    font-family: Georgia, "Times New Roman", serif;
-    display: flex;
-    justify-content: center;
-    padding: 2rem 1rem;
-  }
-
-  main {
-    width: 100%;
-    max-width: 560px;
-  }
-
-  h1 {
-    font-size: 2.4rem;
-    margin: 0 0 1.5rem;
-    font-weight: normal;
-  }
-
-  .player {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    padding: 1.5rem;
-    border-radius: 14px;
-  }
-
-  #now {
-    font-size: 1.25rem;
-    margin: 0 0 1rem;
-    min-height: 1.5em;
-    word-break: break-word;
-  }
-
-  audio { width: 100%; }
-
-  .controls {
-    display: flex;
-    gap: .5rem;
-    margin-top: 1rem;
-  }
-
-  button, .pick {
-    font: inherit;
-    font-size: 1rem;
-    cursor: pointer;
-    background: transparent;
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: .5rem 1rem;
-  }
-
-  button:hover, .pick:hover {
-    border-color: var(--accent);
-  }
-
-  button:focus-visible, .pick:focus-within {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  ol {
-    list-style: none;
-    padding: 0;
-    margin: 1.5rem 0 0;
-  }
-
-  li {
-    padding: .6rem .8rem;
-    border-bottom: 1px solid var(--line);
-    cursor: pointer;
-    font-family: system-ui, sans-serif;
-    font-size: .95rem;
-  }
-
-  li:hover { color: var(--accent); }
-
-  li.on {
-    background: var(--active);
-    color: var(--accent);
-  }
-
-  #empty {
-    color: var(--muted);
-    font-family: system-ui, sans-serif;
-    line-height: 1.5;
-  }
-
-  .pick input { display: none; }
-
-  #status {
-    color: var(--muted);
-    font-family: system-ui, sans-serif;
-    font-size: .85rem;
-    margin-top: 1rem;
-  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:Georgia,"Times New Roman",serif; display:flex; justify-content:center; padding:2rem 1rem; }
+  main { width:100%; max-width:560px; }
+  h1 { font-size:2.4rem; margin:0 0 1.5rem; font-weight:normal; }
+  .player { background:var(--panel); border:1px solid var(--line); padding:1.5rem; border-radius:14px; }
+  #now { font-size:1.25rem; margin:0 0 1rem; min-height:1.5em; word-break:break-word; }
+  audio { width:100%; }
+  .controls { display:flex; gap:.5rem; margin-top:1rem; }
+  button { font:inherit; font-size:1rem; cursor:pointer; background:transparent; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:.5rem 1rem; }
+  button:hover { border-color:var(--accent); }
+  button:focus-visible, li:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  ol { list-style:none; padding:0; margin:1.5rem 0 0; }
+  li { padding:.6rem .8rem; border-bottom:1px solid var(--line); cursor:pointer; font-family:system-ui,sans-serif; font-size:.95rem; }
+  li:hover { color:var(--accent); }
+  li.on { background:var(--active); color:var(--accent); }
+  #status { color:var(--muted); font-family:system-ui,sans-serif; font-size:.85rem; margin-top:1rem; }
 </style>
 </head>
-
 <body>
 <main>
-
   <h1>Reproductor</h1>
-
   <div class="player">
-
     <p id="now">Sin canción</p>
-
     <audio id="audio" controls></audio>
-
     <div class="controls">
       <button id="prev" aria-label="Anterior">⏮</button>
       <button id="next" aria-label="Siguiente">⏭</button>
     </div>
-
   </div>
-
-  <p id="status">Buscando canciones...</p>
-
-  <div id="empty" hidden>
-
-    <p>
-      No se pudieron cargar las canciones automáticamente.
-      Puedes elegir la carpeta manualmente:
-    </p>
-
-    <label class="pick">
-      Elegir carpeta
-      <input
-        type="file"
-        id="folder"
-        webkitdirectory
-        multiple
-        accept=".mp3,audio/mpeg"
-      >
-    </label>
-
-  </div>
-
+  <p id="status"></p>
   <ol id="list"></ol>
-
 </main>
 
 <script>
+// ===== ESCRIBE AQUÍ TUS CANCIONES =====
+// El nombre exacto de cada archivo, entre comillas y separado por comas.
+// Deben estar en la misma carpeta que esta página.
+const CANCIONES = [
+  "慌啥子嘛.mp3",
+  "一笑江.mp3",
+  "三拜紅塵涼.mp3",
+  "一翦梅.mp3",
+  "邓寓君(等什么君 - 春不晚『姑娘.mp3",
+  "辭九門回憶.mp3",
+  "月亮代表我的心.mp3",
+  "鄧寓君 - 關山酒.mp3",
+  
+   
+  
+  
+];
+// ======================================
 
-const audio = document.getElementById('audio');
-const list = document.getElementById('list');
-const now = document.getElementById('now');
-const status = document.getElementById('status');
+const audio = document.getElementById("audio");
+const list = document.getElementById("list");
+const now = document.getElementById("now");
+const status = document.getElementById("status");
 
-let songs = [];
+// Ordena por nombre (2 va antes que 10)
+const songs = [...CANCIONES].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+const nombre = archivo => archivo.replace(/\.mp3$/i, "");
 let current = -1;
 
-
-// --------------------------------
-// IDENTIFICAR EL REPOSITORIO
-// --------------------------------
-
-function obtenerRepositorio() {
-
-  const host = location.hostname;
-
-  if (host.endsWith('.github.io')) {
-
-    const usuario = host.replace('.github.io', '');
-
-    const partes = location.pathname
-      .split('/')
-      .filter(Boolean);
-
-    const repo = partes.length
-      ? partes[0]
-      : usuario + '.github.io';
-
-    return {
-      usuario: usuario,
-      repo: repo
-    };
-  }
-
-  throw new Error(
-    'No se pudo identificar el repositorio. '
-    + 'Se necesita configurar manualmente.'
-  );
-}
-
-
-// --------------------------------
-// OBTENER NOMBRE DE CANCION
-// --------------------------------
-
-function nombre(ruta) {
-
-  return ruta
-    .split('/')
-    .pop()
-    .replace(/\.mp3$/i, '');
-}
-
-
-// --------------------------------
-// MOSTRAR LISTA
-// --------------------------------
-
 function render() {
-
-  list.innerHTML = '';
-
+  list.innerHTML = "";
   songs.forEach((s, i) => {
-
-    const li = document.createElement('li');
-
-    li.textContent = s.name;
+    const li = document.createElement("li");
+    li.textContent = nombre(s);
     li.tabIndex = 0;
-
     li.onclick = () => play(i);
-
-    li.onkeydown = e => {
-      if (e.key === 'Enter') play(i);
-    };
-
-    if (i === current) {
-      li.className = 'on';
-    }
-
+    li.onkeydown = e => { if (e.key === "Enter") play(i); };
+    if (i === current) li.className = "on";
     list.appendChild(li);
-
   });
-
 }
-
-
-// --------------------------------
-// REPRODUCIR CANCION
-// --------------------------------
 
 function play(i) {
-
   if (!songs.length) return;
-
   current = (i + songs.length) % songs.length;
-
-  audio.src = songs[current].url;
-
-  audio.play().catch(error => {
-    console.error('Error al reproducir:', error);
-    status.textContent = 'No se pudo reproducir esta canción.';
+  status.textContent = songs.length + " canciones en la lista.";
+  audio.src = encodeURIComponent(songs[current]);   // admite espacios, acentos y #
+  now.textContent = nombre(songs[current]);
+  audio.play().catch(() => {
+    status.textContent = "No se pudo reproducir " + songs[current] + ". Revisa que el nombre sea idéntico y que esté en la carpeta.";
   });
-
-  now.textContent = songs[current].name;
-
   render();
-
 }
 
+document.getElementById("next").onclick = () => play(current + 1);
+document.getElementById("prev").onclick = () => play(current < 0 ? songs.length - 1 : current - 1);
+audio.addEventListener("ended", () => play(current + 1));
 
-// --------------------------------
-// BOTONES
-// --------------------------------
-
-document.getElementById('next').onclick = () => {
-  play(current + 1);
-};
-
-document.getElementById('prev').onclick = () => {
-  play(current - 1);
-};
-
-audio.addEventListener('ended', () => {
-  play(current + 1);
-});
-
-
-// --------------------------------
-// CARGAR CANCIONES DESDE GITHUB
-// --------------------------------
-
-async function cargarCanciones() {
-
-  try {
-
-    status.textContent = 'Consultando GitHub...';
-
-    const { usuario, repo } = obtenerRepositorio();
-
-    const api =
-      `https://api.github.com/repos/${usuario}/${repo}/contents/`;
-
-    // CAMBIO: SOLICITAR HASTA 100 ARCHIVOS
-
-    const respuesta = await fetch(api + '?per_page=100');
-
-    if (!respuesta.ok) {
-      throw new Error(
-        'GitHub respondió con error: ' + respuesta.status
-      );
-    }
-
-    const archivos = await respuesta.json();
-
-    // Buscar únicamente archivos MP3 de la raíz
-
-    songs = archivos
-      .filter(archivo =>
-        archivo.type === 'file' &&
-        /\.mp3$/i.test(archivo.name)
-      )
-      .map(archivo => ({
-        name: nombre(archivo.name),
-        url: archivo.download_url
-      }))
-      .sort((a, b) =>
-        a.name.localeCompare(b.name)
-      );
-
-    if (songs.length === 0) {
-
-      throw new Error(
-        'No se encontraron archivos MP3 en la raíz.'
-      );
-
-    }
-
-    current = -1;
-
-    render();
-
-    status.textContent =
-      songs.length + ' canciones encontradas.';
-
-    document.getElementById('empty').hidden = true;
-
-  }
-
-  catch (error) {
-
-    console.error(error);
-
-    status.textContent =
-      'No se pudieron cargar las canciones automáticamente.';
-
-    document.getElementById('empty').hidden = false;
-
-  }
-
-}
-
-
-// --------------------------------
-// SELECCION MANUAL DE CARPETA
-// --------------------------------
-
-document.getElementById('folder').onchange = e => {
-
-  songs = [...e.target.files]
-
-    .filter(f => /\.mp3$/i.test(f.name))
-
-    .map(f => ({
-      name: nombre(f.name),
-      url: URL.createObjectURL(f)
-    }))
-
-    .sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
-
-  current = -1;
-
-  if (songs.length) {
-
-    document.getElementById('empty').hidden = true;
-
-    status.textContent =
-      songs.length + ' canciones cargadas manualmente.';
-
-  }
-
-  render();
-
-};
-
-
-// --------------------------------
-// INICIAR
-// --------------------------------
-
-cargarCanciones();
-
+status.textContent = songs.length + " canciones en la lista.";
+render();
 </script>
 </body>
 </html>
