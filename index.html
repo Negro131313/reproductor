@@ -197,7 +197,6 @@ function obtenerRepositorio() {
 
   const host = location.hostname;
 
-  // Formato: usuario.github.io
   if (host.endsWith('.github.io')) {
 
     const usuario = host.replace('.github.io', '');
@@ -206,7 +205,6 @@ function obtenerRepositorio() {
       .split('/')
       .filter(Boolean);
 
-    // Página principal del usuario
     const repo = partes.length
       ? partes[0]
       : usuario + '.github.io';
@@ -325,7 +323,9 @@ async function cargarCanciones() {
     const api =
       `https://api.github.com/repos/${usuario}/${repo}/contents/`;
 
-    const respuesta = await fetch(api);
+    // CAMBIO: SOLICITAR HASTA 100 ARCHIVOS
+
+    const respuesta = await fetch(api + '?per_page=100');
 
     if (!respuesta.ok) {
       throw new Error(
